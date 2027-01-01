@@ -71,7 +71,7 @@ jobs:
       - name: Verify _gades_gpu.so built and run CPU tests
         working-directory: python
         run: |
-          python3 -c "import gades, pathlib; d = pathlib.Path(gades.__file__).parent; libs = sorted(p.name for p in d.glob('_gades_*.so')); print('Built libs:', libs); assert '_gades_cpu.so' in libs and '_gades_gpu.so' in libs"
+          (cd /tmp && python3 -c "import gades, pathlib; d = pathlib.Path(gades.__file__).parent; libs = sorted(p.name for p in d.glob('_gades_*.so')); print('Built libs in', d, ':', libs); assert '_gades_cpu.so' in libs and '_gades_gpu.so' in libs")
           python3 -m pytest tests/ -v -m "not gpu" --tb=short
 
   # ── Full GPU runtime tests (manual trigger when self-hosted runner is up) ─
