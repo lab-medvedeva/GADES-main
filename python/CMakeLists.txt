@@ -36,6 +36,7 @@ add_library(_gades_cpu SHARED
     ${SRC_DIR}/metrics/spearman.cpp
     ${SRC_DIR}/metrics/kendall.cpp
     ${SRC_DIR}/metrics/manhattan.cpp
+    ${SRC_DIR}/flash_knn.cpp
     csrc/api_cpu.cpp
 )
 set_target_properties(_gades_cpu PROPERTIES PREFIX "")
@@ -84,6 +85,7 @@ if(CMAKE_CUDA_COMPILER)
         ${SRC_DIR}/gades3_kendall.cu
         ${SRC_DIR}/gades3_manhattan.cu
         ${SRC_DIR}/gades3_spearman.cu
+        ${SRC_DIR}/flash_knn.cu
         csrc/api_gpu.cu
     )
     set_target_properties(_gades_gpu PROPERTIES
