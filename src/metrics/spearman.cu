@@ -13,6 +13,7 @@
 #include "pc_runtime.cuh"
 #include "pc_linalg.cuh"
 #include "pc_corr_core.cuh"
+#include "gades3_spearman.cuh"
 
 
 
@@ -170,6 +171,11 @@ extern "C" void matrix_Spearman_sparse_per_cell_pair_distance_same_block(
   int n_cells = *num_columns;
   int nnz     = *num_elements;
 
+  if (gades3_spearman_try_sparse_same(csc_i_in, csc_p_in, csc_x_in,
+                                      result, n_genes, n_cells, nnz)) {
+    return;
+  }
+
   std::vector<float> v_host(nnz);
   std::vector<float> zr_host(n_cells);
   std::vector<float> nsq_host(n_cells);
@@ -221,6 +227,13 @@ extern "C" void matrix_Spearman_sparse_per_cell_pair_distance_different_blocks(
   int n_cells_b = *num_columns_b;
   int nnz_a = *num_elements_a;
   int nnz_b = *num_elements_b;
+
+  if (gades3_spearman_try_sparse_diff(a_i_in, a_p_in, a_x_in,
+                                      b_i_in, b_p_in, b_x_in,
+                                      result, n_genes, n_cells_a, n_cells_b,
+                                      nnz_a, nnz_b)) {
+    return;
+  }
 
   std::vector<float> a_v(nnz_a), b_v(nnz_b);
   std::vector<float> a_zr(n_cells_a), b_zr(n_cells_b);

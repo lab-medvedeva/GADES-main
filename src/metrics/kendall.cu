@@ -14,6 +14,7 @@
 #include "pc_linalg.cuh"
 #include "pc_corr_core.cuh"
 #include "pcp_dispatch.cuh"   // host-only pcp launch-config policy
+#include "gades3_kendall.cuh"
 
 
 
@@ -1031,6 +1032,10 @@ extern "C" void matrix_Kendall_sparse_per_cell_pair_distance_same_block(
   // fallback. The shared budget is queried from the device, not hardcoded.
   // This decouples the variant choice from the tile's global max_k, removing
   // the variant-A poisoning where one fat column dragged the whole tile slow.
+  if (gades3_kendall_try_sparse_same(csc_i_in, csc_p_in, csc_x_in,
+                                     result, *num_rows, *num_columns, *num_elements)) {
+    return;
+  }
   matrix_Kendall_sparse_per_cell_pair_dispatch_distance_same_block(
       csc_i_in, csc_p_in, csc_x_in, nullptr, nullptr, nullptr,
       result, num_rows, num_columns, nullptr, num_elements, nullptr);
@@ -1051,6 +1056,12 @@ extern "C" void matrix_Kendall_sparse_per_cell_pair_distance_different_blocks(
     int* num_elements_a,
     int* num_elements_b)
 {
+  if (gades3_kendall_try_sparse_diff(a_csc_i_in, a_csc_p_in, a_csc_x_in,
+                                     b_csc_i_in, b_csc_p_in, b_csc_x_in,
+                                     result, *num_rows, *num_columns, *num_columns_b,
+                                     *num_elements_a, *num_elements_b)) {
+    return;
+  }
   matrix_Kendall_sparse_per_cell_pair_dispatch_distance_different_blocks(
       a_csc_i_in, a_csc_p_in, a_csc_x_in, b_csc_i_in, b_csc_p_in, b_csc_x_in,
       result, num_rows, num_columns, num_columns_b, num_elements_a, num_elements_b);

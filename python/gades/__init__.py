@@ -22,6 +22,7 @@ Quick start::
 from ._backend import backend as _backend
 from .distance import METRICS, distance, pairwise_distance
 from .h5ad import H5adReader, distance_from_h5ad, h5ad_info, read_obs
+from .knn import knn
 
 __version__ = "2.0.0b1"
 
@@ -41,6 +42,7 @@ __all__ = [
     "distance_from_h5ad",
     "h5ad_info",
     "has_gpu",
+    "knn",
     "pairwise_distance",
     "read_obs",
 ]

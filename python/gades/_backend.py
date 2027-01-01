@@ -1,11 +1,12 @@
 import ctypes
 import os
 import sys
-from ctypes import POINTER, c_double, c_int
+from ctypes import POINTER, c_double, c_int, c_int32
 from pathlib import Path
 
 c_double_p = POINTER(c_double)
 c_int_p = POINTER(c_int)
+c_int32_p = POINTER(c_int32)
 
 _DENSE_ARGTYPES = [c_double_p, c_double_p, c_int, c_int, c_int]
 _DENSE_PW_ARGTYPES = [c_double_p, c_double_p, c_double_p, c_int, c_int, c_int, c_int]
@@ -33,6 +34,29 @@ _SPARSE_PW_ARGTYPES = [
     c_int,
     c_int,
     c_int,
+]
+_FLASH_KNN_DENSE_ARGTYPES = [
+    c_double_p,
+    c_int,
+    c_int,
+    c_int,
+    c_int,
+    c_int,
+    c_int32_p,
+    c_double_p,
+]
+_FLASH_KNN_SPARSE_ARGTYPES = [
+    c_int_p,
+    c_int_p,
+    c_double_p,
+    c_int,
+    c_int,
+    c_int,
+    c_int,
+    c_int,
+    c_int,
+    c_int32_p,
+    c_double_p,
 ]
 
 
@@ -90,6 +114,12 @@ def _load_gpu():
     lib.gades_sparse_pairwise_gpu.argtypes = _SPARSE_PW_ARGTYPES
     lib.gades_sparse_pairwise_gpu.restype = c_int
 
+    lib.gades_flash_knn_dense_gpu.argtypes = _FLASH_KNN_DENSE_ARGTYPES
+    lib.gades_flash_knn_dense_gpu.restype = c_int
+
+    lib.gades_flash_knn_sparse_gpu.argtypes = _FLASH_KNN_SPARSE_ARGTYPES
+    lib.gades_flash_knn_sparse_gpu.restype = c_int
+
     return lib
 
 
@@ -113,6 +143,12 @@ def _load_cpu():
 
     lib.gades_sparse_pairwise_cpu.argtypes = _SPARSE_PW_ARGTYPES
     lib.gades_sparse_pairwise_cpu.restype = c_int
+
+    lib.gades_flash_knn_dense_cpu.argtypes = _FLASH_KNN_DENSE_ARGTYPES
+    lib.gades_flash_knn_dense_cpu.restype = c_int
+
+    lib.gades_flash_knn_sparse_cpu.argtypes = _FLASH_KNN_SPARSE_ARGTYPES
+    lib.gades_flash_knn_sparse_cpu.restype = c_int
 
     return lib
 
