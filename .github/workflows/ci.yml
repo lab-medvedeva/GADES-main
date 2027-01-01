@@ -2,14 +2,14 @@ name: CI
 
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, dev, "feat/**"]
     paths:
       - "python/**"
       - "src/**"
       - "CMakeLists.txt"
       - ".github/workflows/ci.yml"
   pull_request:
-    branches: [main]
+    branches: [main, dev]
     paths:
       - "python/**"
       - "src/**"
