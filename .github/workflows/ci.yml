@@ -2,17 +2,20 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
     paths:
       - "python/**"
       - "src/**"
+      - "CMakeLists.txt"
       - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
     paths:
       - "python/**"
       - "src/**"
+      - "CMakeLists.txt"
       - ".github/workflows/ci.yml"
+  workflow_dispatch:
 
 jobs:
   # ── CPU-only build + tests (no GPU needed) ──────────────────────────────
@@ -44,14 +47,36 @@ jobs:
         working-directory: python
         run: pytest tests/ -v -m "not gpu" --tb=short
 
-  # ── GPU build + tests (self-hosted CUDA runner) ─────────────────────────
-  # Runs on a self-hosted runner inside the CUDA devel image. The GPU is
-  # passed through with `--gpus all`, which needs the nvidia-container-toolkit
-  # installed on the runner host. The container itself is a bare CUDA image,
-  # so python/OpenBLAS/cmake are installed per-run.
-  # Image tag matches the runner's driver (530.41.03 → CUDA 12.1); a newer
-  # runtime (12.4) would need driver ≥ 550.
+  # ── CUDA compile + extension verification (GitHub-hosted, no GPU needed) ─
+  cuda-build:
+    runs-on: ubuntu-22.04
+    container:
+      image: nvidia/cuda:12.1.1-devel-ubuntu22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          apt-get update
+          apt-get install -y python3 python3-pip python3-venv \
+                             libopenblas-dev cmake ninja-build git
+
+      - name: Build GPU + CPU extensions (CUDA 12.1)
+        working-directory: python
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install scikit-build-core cmake ninja
+          CUDA_ARCHITECTURES="70;75;80;86;89;90" python3 -m pip install ".[test]"
+
+      - name: Verify _gades_gpu.so built and run CPU tests
+        working-directory: python
+        run: |
+          python3 -c "import gades, pathlib; d = pathlib.Path(gades.__file__).parent; libs = sorted(p.name for p in d.glob('_gades_*.so')); print('Built libs:', libs); assert '_gades_cpu.so' in libs and '_gades_gpu.so' in libs"
+          python3 -m pytest tests/ -v -m "not gpu" --tb=short
+
+  # ── Full GPU runtime tests (manual trigger when self-hosted runner is up) ─
   gpu-tests:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: self-hosted
     container:
       image: nvidia/cuda:12.1.1-devel-ubuntu22.04
