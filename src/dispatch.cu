@@ -122,12 +122,28 @@ static void pc_call_cosine_diff(const double* da, const double* db, double* dc,
 
 
 extern "C" bool check_gpu() {
+    int count = 0;
+    if (cudaGetDeviceCount(&count) != cudaSuccess || count <= 0) {
+        cudaGetLastError();
+        return false;
+    }
     cudaDeviceProp deviceProp;
-	cudaGetDeviceProperties(&deviceProp, 0);
+    if (cudaGetDeviceProperties(&deviceProp, 0) != cudaSuccess) {
+        cudaGetLastError();
+        return false;
+    }
     cudaEvent_t start;
-    cudaEventCreate(&start);
-    cudaEventRecord(start);
-    cudaEventSynchronize(start);
+    if (cudaEventCreate(&start) != cudaSuccess) {
+        cudaGetLastError();
+        return false;
+    }
+    cudaError_t st = cudaEventRecord(start);
+    if (st == cudaSuccess) st = cudaEventSynchronize(start);
+    cudaEventDestroy(start);
+    if (st != cudaSuccess) {
+        cudaGetLastError();
+        return false;
+    }
     return true;
 }
 

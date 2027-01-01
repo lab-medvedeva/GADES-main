@@ -827,11 +827,17 @@ bool gades3_kendall_try_sparse_same(
     if (n_cells <= 0) return true;
     if (n_genes < 2) { std::fill(result, result + (size_t)n_cells * n_cells, 0.0); return true; }
     Gades3KendallProfile prof = gades3_profile_csc_values(csc_x, nnz);
-    if (!prof.all_nonneg) return false;
+    // Only dispatch discrete Tier 0 (binary) and Tier 1 (Core-Tail integer) here;
+    // continuous floats (Tier 2) stay on GADES 2.0's shared-memory warp PCP kernel
+    // which beats global-memory intersection on Smart-seq2 (e.g. HLCA_lung).
+    if (!prof.all_nonneg || prof.chosen_tier > 1) return false;
 
     PcKernelTimer _kt;
     G3CanonCSC A = g3_canonicalize_csc(csc_i, csc_p, csc_x, n_genes, n_cells, true);
-    if (A.had_duplicates) prof = gades3_profile_csc_values(A.vals.data(), (int)A.vals.size());
+    if (A.had_duplicates) {
+        prof = gades3_profile_csc_values(A.vals.data(), (int)A.vals.size());
+        if (!prof.all_nonneg || prof.chosen_tier > 1) return false;
+    }
     dispatch_kendall_tiers(A, A, true, prof, n_genes, result);
     return true;
 }
@@ -847,13 +853,18 @@ bool gades3_kendall_try_sparse_diff(
     if (n_genes < 2) { std::fill(result, result + (size_t)n_cells_a * n_cells_b, 0.0); return true; }
     Gades3KendallProfile pa = gades3_profile_csc_values(a_x, nnz_a);
     Gades3KendallProfile pb = gades3_profile_csc_values(b_x, nnz_b);
-    if (!pa.all_nonneg || !pb.all_nonneg) return false;
+    Gades3KendallProfile prof = combine_profiles(pa, pb);
+    if (!prof.all_nonneg || prof.chosen_tier > 1) return false;
 
     PcKernelTimer _kt;
     G3CanonCSC A = g3_canonicalize_csc(a_i, a_p, a_x, n_genes, n_cells_a, true);
     G3CanonCSC B = g3_canonicalize_csc(b_i, b_p, b_x, n_genes, n_cells_b, true);
-    if (A.had_duplicates) pa = gades3_profile_csc_values(A.vals.data(), (int)A.vals.size());
-    if (B.had_duplicates) pb = gades3_profile_csc_values(B.vals.data(), (int)B.vals.size());
-    dispatch_kendall_tiers(A, B, false, combine_profiles(pa, pb), n_genes, result);
+    if (A.had_duplicates || B.had_duplicates) {
+        if (A.had_duplicates) pa = gades3_profile_csc_values(A.vals.data(), (int)A.vals.size());
+        if (B.had_duplicates) pb = gades3_profile_csc_values(B.vals.data(), (int)B.vals.size());
+        prof = combine_profiles(pa, pb);
+        if (!prof.all_nonneg || prof.chosen_tier > 1) return false;
+    }
+    dispatch_kendall_tiers(A, B, false, prof, n_genes, result);
     return true;
 }
