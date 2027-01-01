@@ -53,6 +53,9 @@ if(CUDA_FOUND)
 	    src/metrics/spearman.cu
 	    src/metrics/kendall.cu
 	    src/metrics/manhattan.cu
+	    src/gades3_kendall.cu
+	    src/gades3_manhattan.cu
+	    src/gades3_spearman.cu
 	)
 	set_target_properties(mtrx PROPERTIES PREFIX "")
 	target_include_directories(mtrx PUBLIC ${R_INCLUDE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/src)

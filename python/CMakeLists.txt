@@ -81,6 +81,9 @@ if(CMAKE_CUDA_COMPILER)
         ${SRC_DIR}/metrics/spearman.cu
         ${SRC_DIR}/metrics/kendall.cu
         ${SRC_DIR}/metrics/manhattan.cu
+        ${SRC_DIR}/gades3_kendall.cu
+        ${SRC_DIR}/gades3_manhattan.cu
+        ${SRC_DIR}/gades3_spearman.cu
         csrc/api_gpu.cu
     )
     set_target_properties(_gades_gpu PROPERTIES
